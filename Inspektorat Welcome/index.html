@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inspektorat Signage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CORE --- */
+        body, html { margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden; background: #0a0a0a; font-family: 'Montserrat', sans-serif; }
+
+        /* --- HEADER --- */
+        header { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 13vh; 
+            background: #fff; z-index: 50; 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding-left: 4vw; padding-right: 6vw; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2); border-bottom: 5px solid #b71c1c; 
+            box-sizing: border-box;
+        }
+        .logo img { height: 9vh; object-fit: contain; }
+        #clock-wrapper { text-align: right; color: #333; min-width: 300px; }
+        #date-text { font-size: 2.2vh; font-weight: 600; color: #555; text-transform: uppercase; margin-bottom: 0.5vh;}
+        #time-text { font-size: 5.5vh; font-weight: 800; color: #b71c1c; line-height: 0.9; }
+        
+        /* --- FOOTER --- */
+        footer { 
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 9vh; 
+            background: #8e0000; display: flex; align-items: center; 
+            color: white; z-index: 50; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); 
+        }
+        .prayer-box { 
+            width: 25%; min-width: 25%; height: 100%; background: #b71c1c; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            border-right: 2px solid rgba(255,255,255,0.3); z-index: 60; position: relative;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.3);
+        }
+        #shalat-val { font-size: 3vh; font-weight: 700; margin-top: 5px;}
+        .running-text-container {
+            flex-grow: 1; height: 100%; overflow: hidden; position: relative; z-index: 55;
+            background: #8e0000; display: flex; align-items: center;
+        }
+        .running-text { 
+            font-size: 3vh; font-weight: 600; white-space: nowrap; 
+            padding-left: 100%; animation: marquee 25s linear infinite; 
+        }
+        @keyframes marquee { 0% { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
+
+        /* --- CONTAINER UTAMA --- */
+        #main-display { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+
+        /* --- OVERLAY TOMBOL MUSIK --- */
+        #music-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 9999;
+            display: none; justify-content: center; align-items: center; flex-direction: column;
+            color: white;
+        }
+        .music-btn {
+            background: #b71c1c; color: white; border: 2px solid white;
+            padding: 20px 40px; font-size: 3vh; font-weight: bold; border-radius: 50px;
+            cursor: pointer; animation: pulse 2s infinite; margin-top: 20px;
+        }
+        @keyframes pulse { 0% {transform: scale(1);} 50% {transform: scale(1.1);} 100% {transform: scale(1);} }
+
+
+        /* --- UNIVERSAL SLIDE WRAPPER --- */
+        .slide-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0; transition: opacity 1.5s ease-in-out; z-index: 10;
+        }
+        .slide-layer.visible { opacity: 1; z-index: 20; }
+        .slide-layer.exit { opacity: 0; z-index: 9; }
+
+
+        /* --- 1. INTRO STYLE (UPDATE: Wrapper untuk Foto + Teks) --- */
+        .intro-screen {
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #5e0000 0%, #000000 100%);
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden;
+        }
+        
+        /* Wrapper Pembungkus Foto & Label */
+        .intro-person-wrapper {
+            position: absolute; bottom: 0; z-index: 101;
+            display: flex; flex-direction: column; align-items: center;
+            opacity: 0; 
+            transition: transform 2.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 2s ease-out;
+        }
+        /* Posisi Kiri (Walikota) & Kanan (Inspektur) */
+        .wrapper-left { left: 5vw; transform: translateX(-150px) scale(0.9); }
+        .wrapper-right { right: 5vw; transform: translateX(150px) scale(0.9); }
+
+        /* Foto Tokoh */
+        .intro-img {
+            height: 75vh; width: auto; /* Sedikit dikecilkan biar muat teks */
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.8));
+        }
+
+        /* Label Nama & Jabatan di Bawah Foto */
+        .intro-label {
+            margin-bottom: 12vh; /* Jarak dari bawah layar */
+            text-align: center;
+            background: rgba(0,0,0,0.6); /* Latar gelap transparan */
+            padding: 10px 20px;
+            border-radius: 10px;
+            border-bottom: 3px solid #ffeb3b;
+            backdrop-filter: blur(5px);
+            margin-top: -50px; /* Biar agak naik menutupi kaki foto */
+            z-index: 102;
+        }
+        .intro-label-name { color: #fff; font-size: 2.2vh; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .intro-label-role { color: #ffeb3b; font-size: 1.8vh; font-weight: 400; margin-top: 3px; }
+
+        /* Trigger Animasi Wrapper */
+        .slide-layer.visible .wrapper-left { opacity: 1; transform: translateX(0) scale(1); }
+        .slide-layer.visible .wrapper-right { opacity: 1; transform: translateX(0) scale(1); }
+
+        /* Teks Tengah */
+        .intro-content { z-index: 105; text-align: center; position: relative; text-shadow: 0 4px 10px rgba(0,0,0,1); margin-bottom: 5vh; }
+        .intro-text-1 { font-size: 3.5vh; color: #fff; letter-spacing: 8px; font-weight: 300; opacity: 0; }
+        .intro-text-2 { font-size: 8vh; font-weight: 900; color: #ffeb3b; text-transform: uppercase; margin-top: 10px; line-height: 1.1; opacity: 0; }
+        .intro-line { width: 0; height: 6px; background: #ffeb3b; margin: 25px auto; border-radius: 4px; opacity: 0; }
+
+        .slide-layer.visible .intro-text-1 { animation: slideDownFade 1s forwards 0.5s; }
+        .slide-layer.visible .intro-text-2 { animation: zoomInBounce 1.2s forwards 0.8s; }
+        .slide-layer.visible .intro-line { animation: expandLine 1.5s forwards 1.2s; }
+
+        @keyframes slideDownFade { 0% { opacity: 0; transform: translateY(-30px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes zoomInBounce { 0% { opacity: 0; transform: scale(0.5); } 70% { transform: scale(1.1); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes expandLine { 0% { width: 0; opacity: 0; } 100% { width: 200px; opacity: 1; } }
+
+
+        /* --- 2. STRUCTURAL SLIDE --- */
+        .structural-content {
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #780000 0%, #2b0000 100%);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .profile-card {
+            position: relative; z-index: 25;
+            background: #ffffff; width: 75vw; height: 50vh; 
+            border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); 
+            display: flex; align-items: center; padding: 0 4vw;
+            border-left: 15px solid #b71c1c;
+            transform: translateY(50px); opacity: 0; 
+            transition: all 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .slide-layer.visible .profile-card { transform: translateY(0); opacity: 1; transition-delay: 0.3s; }
+        .profile-img-container {
+            flex-shrink: 0; margin-right: 4vw; width: 35vh; height: 35vh; 
+            border-radius: 50%; border: 8px solid #b71c1c;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2); overflow: hidden; background: #eee;
+        }
+        .profile-img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-info { flex-grow: 1; }
+        .p-role { font-size: 3.5vh; color: #b71c1c; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1.5vh; border-bottom: 2px solid #ddd; display: inline-block; padding-bottom: 10px;}
+        .p-name { font-size: 5.5vh; font-weight: 800; color: #333; line-height: 1.1; margin-bottom: 1vh; }
+        .p-nip { font-size: 2.5vh; color: #555; font-family: monospace; letter-spacing: 1px; background: #f0f0f0; padding: 5px 15px; border-radius: 50px; display: inline-block; border: 1px solid #ddd;}
+
+        /* --- 3. ACTIVITY SLIDE --- */
+        .activity-content {
+            width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            transform: scale(1.1); transition: transform 10s linear; 
+        }
+        .slide-layer.visible .activity-content { transform: scale(1); }
+        .gradient-overlay {
+            position: absolute; top: 0; right: 0; bottom: 0; width: 55%; 
+            background: linear-gradient(to left, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.8) 50%, transparent 100%);
+            display: flex; flex-direction: column; justify-content: center;
+            padding-right: 5vw; padding-left: 10vw; text-align: right;
+            opacity: 0; transform: translateX(20px); transition: all 1s ease;
+        }
+        .slide-layer.visible .gradient-overlay { opacity: 1; transform: translateX(0); transition-delay: 0.5s; }
+        .slide-title { font-size: 3.5vh; color: #ffeb3b; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1.5vh; display: inline-block; border-bottom: 3px solid #b71c1c; padding-bottom: 5px; margin-left: auto;}
+        .slide-main-text { font-size: 5vh; font-weight: 800; color: white; line-height: 1.2; text-shadow: 2px 2px 10px rgba(0,0,0,0.8);}
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo"><img src="logo.jpg" alt="Logo"></div>
+        <div id="clock-wrapper">
+            <div id="date-text">...</div>
+            <div id="time-text">...</div>
+        </div>
+    </header>
+
+    <div id="main-display"></div>
+    <audio id="bg-music" loop><source src="backsound.mp3" type="audio/mpeg"></audio>
+    <div id="music-overlay">
+        <h2 style="font-size: 5vh; text-transform: uppercase; letter-spacing: 5px;">Selamat Datang</h2>
+        <p style="font-size: 2vh; opacity: 0.8;">Inspektorat Daerah Kota Bukittinggi</p>
+        <button class="music-btn" onclick="startMusic()">MULAI TAYANGAN</button>
+    </div>
+
+    <footer>
+        <div id="prayer-time" class="prayer-box">
+            <span style="font-size: 1.8vh; color:#ffcccb; letter-spacing: 1px;">JADWAL SHOLAT</span>
+            <div id="shalat-val">Loading...</div>
+        </div>
+        <div class="running-text-container">
+            <div class="running-text">
+                SELAMAT DATANG DI INSPEKTORAT DAERAH KOTA BUKITTINGGI &nbsp;&bull;&nbsp; 
+                MITRA SKPD YANG HUMANIS DAN BERINTEGRITAS &nbsp;&bull;&nbsp; 
+                WUJUDKAN PEMERINTAHAN YANG BERSIH, AKUNTABEL DAN MELAYANI
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZZGDkFJLNGqIrB7qB8MkL_Hpdn-U2N2M",
+            authDomain: "inspektorat-bukittinggi-wcms.firebaseapp.com",
+            projectId: "inspektorat-bukittinggi-wcms",
+            storageBucket: "inspektorat-bukittinggi-wcms.firebasestorage.app",
+            messagingSenderId: "760958054434",
+            appId: "1:760958054434:web:b2751c6e8ea45ea6a35a7b",
+            measurementId: "G-N8WVRQW7KJ"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        let playlist = []; let currentIndex = -1; let intervalTimer; let sambutanData = null; 
+
+        window.startMusic = function() {
+            const audio = document.getElementById('bg-music');
+            audio.play();
+            document.getElementById('music-overlay').style.display = 'none';
+        }
+
+        async function buildPlaylist() {
+            let tempOfficial = []; let tempActivity = [];
+            const qOff = query(collection(db, "officials")); 
+            const snapOff = await getDocs(qOff);
+            snapOff.forEach(doc => {
+                const d = doc.data();
+                if(doc.id === '01_sambutan') { sambutanData = d; } 
+                else { tempOfficial.push({ id: doc.id, ...d, category: 'official' }); }
+            });
+            tempOfficial.sort((a, b) => a.id.localeCompare(b.id));
+
+            const qAct = query(collection(db, "slides"), orderBy("createdAt", "desc"));
+            onSnapshot(qAct, (snap) => {
+                tempActivity = [];
+                snap.forEach(doc => { tempActivity.push({ ...doc.data(), category: 'activity' }); });
+                playlist = [ { category: 'intro' }, ...tempOfficial, ...tempActivity ];
+                if(currentIndex === -1) { playNextSlide(); }
+            });
+        }
+
+        function playNextSlide() {
+            currentIndex++;
+            if(currentIndex >= playlist.length) currentIndex = 0;
+            const slideData = playlist[currentIndex];
+            const container = document.getElementById('main-display');
+            const newSlideEl = document.createElement('div');
+            newSlideEl.className = 'slide-layer'; 
+            let duration = 10000;
+
+            if(slideData.category === 'intro') {
+                duration = 8000; newSlideEl.innerHTML = createIntroHTML();
+            } else if (slideData.category === 'official') {
+                duration = 10000; newSlideEl.innerHTML = createOfficialHTML(slideData);
+            } else if (slideData.category === 'activity') {
+                duration = 10000; newSlideEl.innerHTML = createActivityHTML(slideData);
+            }
+
+            container.appendChild(newSlideEl);
+            void newSlideEl.offsetWidth; 
+            newSlideEl.classList.add('visible');
+
+            const oldSlide = container.querySelector('.slide-layer.visible:not(:last-child)');
+            if(oldSlide) {
+                oldSlide.classList.remove('visible'); oldSlide.classList.add('exit');
+                setTimeout(() => { oldSlide.remove(); }, 1500); 
+            }
+            if(intervalTimer) clearTimeout(intervalTimer);
+            intervalTimer = setTimeout(playNextSlide, duration);
+        }
+
+        function createIntroHTML() {
+            let leftHTML = '', rightHTML = '';
+            if(sambutanData && sambutanData.wako && sambutanData.insp) {
+                // Wrapper Kiri (Walikota)
+                leftHTML = `
+                    <div class="intro-person-wrapper wrapper-left">
+                        <img src="${sambutanData.wako.url}" class="intro-img">
+                        <div class="intro-label">
+                            <div class="intro-label-name">${sambutanData.wako.name}</div>
+                            <div class="intro-label-role">WALIKOTA BUKITTINGGI</div>
+                        </div>
+                    </div>`;
+                
+                // Wrapper Kanan (Inspektur)
+                rightHTML = `
+                    <div class="intro-person-wrapper wrapper-right">
+                        <img src="${sambutanData.insp.url}" class="intro-img">
+                        <div class="intro-label">
+                            <div class="intro-label-name">${sambutanData.insp.name}</div>
+                            <div class="intro-label-role">INSPEKTUR DAERAH</div>
+                        </div>
+                    </div>`;
+            }
+            return `
+                <div class="intro-screen">
+                    ${leftHTML}
+                    ${rightHTML}
+                    <div class="intro-content">
+                        <div class="intro-text-1">WELCOME TO</div>
+                        <div class="intro-text-2">INSPEKTORAT DAERAH<br>KOTA BUKITTINGGI</div>
+                        <div class="intro-line"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createOfficialHTML(data) {
+            return `<div class="structural-content">
+                    <div class="profile-card">
+                        <div class="profile-img-container"><img src="${data.url}" class="profile-img"></div>
+                        <div class="profile-info">
+                            <div class="p-role">${data.position}</div>
+                            <div class="p-name">${data.name}</div>
+                            ${data.nip ? `<div class="p-nip">NIP. ${data.nip}</div>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function createActivityHTML(data) {
+            return `<div class="activity-content" style="background-image: url('${data.url}')"></div>
+                ${data.caption ? `<div class="gradient-overlay"><div class="slide-title">KEGIATAN INSPEKTORAT</div><div class="slide-main-text">${data.caption}</div></div>` : ''}`;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const days = ['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+            const months = ['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGS','SEP','OKT','NOV','DES'];
+            document.getElementById('date-text').innerText = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+            document.getElementById('time-text').innerText = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} WIB`;
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        async function getJadwalSholat() {
+            try {
+                const resp = await fetch('https://api.aladhan.com/v1/timings?latitude=-0.3039&longitude=100.3743&method=20');
+                const d = await resp.json();
+                const t = d.data.timings;
+                const j = [{n:'SUBUH',t:t.Fajr}, {n:'DZUHUR',t:t.Dhuhr}, {n:'ASHAR',t:t.Asr}, {n:'MAGHRIB',t:t.Maghrib}, {n:'ISYA',t:t.Isha}];
+                let i=0;
+                setInterval(() => {
+                    const box = document.querySelector('.prayer-box');
+                    box.style.opacity = 0.8;
+                    setTimeout(() => {
+                        document.querySelector('.prayer-box span').innerText = j[i].n;
+                        document.getElementById('shalat-val').innerText = j[i].t;
+                        box.style.opacity = 1; i = (i+1)%j.length;
+                    }, 300);
+                }, 5000);
+            } catch(e){}
+        }
+        getJadwalSholat();
+
+        // Autoplay music
+        const audio = document.getElementById('bg-music');
+        audio.volume = 0.4;
+        audio.play().then(() => console.log("Audio Auto-played")).catch(() => document.getElementById('music-overlay').style.display = 'flex');
+        
+        buildPlaylist();
+    </script>
+</body>
+</html>
